@@ -198,7 +198,7 @@ Skyflow returns tokens for the record you just inserted.
 
 InsertOptions also supports the **upsert** feature, that lets you conditionally insert or update an existing record by specifying the unique column to use as the unique value.
 
-For example, if you specify the ‘customer_id’ column to use for upsert, and the same customer_id  already exists, the existing record will update. If the customer_id doesn't exist, the vault creates a new record.
+For example, if you specify the ‘customer_id’ column to use for upsert, and the same customer_id  already exists, the existing record will update. If the customer_id doesn't exist, the vault creates a new record. When an upsert updates an existing record, the response contains tokens only for the columns you sent. To get tokens for the record's other columns, send those columns in the upsert too. You can also fetch the tokens from your backend with a service account that has the required permissions.
 
 #### Insert call example
 ```swift
@@ -475,6 +475,8 @@ container?.collect(callback: insertCallback, options: options)
 
 ```
 
+If you pass `upsert` in `CollectOptions` and the upsert updates an existing record, the response contains tokens only for the columns you sent. To get tokens for the record's other columns, send those columns in the upsert too. You can also fetch the tokens from your backend with a service account that has the required permissions.
+
 ### Collect data with Skyflow Elements
  
 #### Collect call example:
@@ -639,7 +641,7 @@ func clearFieldsOnSubmit(_ elements: [TextField]) {
 When the form is ready to submit, call the `collect(options?)` method on the container object. The `options` parameter takes a object of optional parameters as shown below:
 - `tokens`: indicates whether tokens for the collected data should be returned or not. Defaults to 'true'
 - `additionalFields`: Non-PCI elements data to update or insert into the vault which should be in the records object format.
-- `upsert`: To support upsert operations while collecting data from Skyflow elements, pass the table and column marked as unique in the table.
+- `upsert`: To support upsert operations while collecting data from Skyflow elements, pass the table and column marked as unique in the table. When an upsert updates an existing record, the response contains tokens only for the columns you sent. To get tokens for the record's other columns, send those columns in the upsert too. You can also fetch the tokens from your backend with a service account that has the required permissions.
 
 ```swift
 // Non-PCI records
@@ -1220,7 +1222,7 @@ The options parameter takes a `Skyflow.CollectOptions` object as shown below:
 
 - `tokens`: Whether or not tokens for the collected data are returned. Defaults to 'true'
 - `additionalFields`: Non-PCI elements data to insert into the vault, specified in the records object format.
-- `upsert`: To support upsert operations, the table containing the data and a column marked as unique in that table.
+- `upsert`: To support upsert operations, pass the table containing the data and a column marked as unique in that table. When an upsert updates an existing record, the response contains tokens only for the columns you sent. To get tokens for the record's other columns, send those columns in the upsert too. You can also fetch the tokens from your backend with a service account that has the required permissions.
 
 ```swift
 // Non-PCI records
@@ -1678,7 +1680,7 @@ The options parameter takes a `Skyflow.CollectOptions` object as shown below:
 
 - `tokens`: Whether or not tokens for the collected data are returned. Defaults to 'true'
 - `additionalFields`: Non-PCI elements data to insert into the vault, specified in the records object format.
-- `upsert`: To support upsert operations, the table containing the data and a column marked as unique in that table.
+- `upsert`: To support upsert operations, pass the table containing the data and a column marked as unique in that table. When an upsert updates an existing record, the response contains tokens only for the columns you sent. To get tokens for the record's other columns, send those columns in the upsert too. You can also fetch the tokens from your backend with a service account that has the required permissions.
 
 ```swift
 // Non-PCI records
