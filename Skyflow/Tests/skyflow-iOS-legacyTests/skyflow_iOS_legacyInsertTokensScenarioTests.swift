@@ -124,6 +124,32 @@ final class skyflow_iOS_legacyInsertTokensScenarioTests: XCTestCase {
         }
     }
 
+    func testSavedRecordWithoutTokensStillReturnsSkyflowId() throws {
+        let records: [String: Any] = ["records": [
+            ["table": "cards", "fields": ["name": "a"]],
+            ["table": "cards", "fields": ["name": "b"]],
+            ["table": "people", "fields": ["email": "c"]]
+        ]]
+        let body: [String: Any] = ["responses": [
+            ["records": [["skyflow_id": "sid-missing"]]],
+            ["records": [["skyflow_id": "sid-null", "tokens": NSNull()]]],
+            ["records": [["skyflow_id": "sid-empty", "tokens": [String: Any]()]]]
+        ]]
+        let data = try JSONSerialization.data(withJSONObject: body)
+        let collect = CollectAPICallback(callback: DemoAPICallback(expectation: XCTestExpectation()), apiClient: apiClient(),
+                                         records: records, options: ICOptions(tokens: true), contextOptions: ContextOptions())
+        let insert = InsertAPICallback(callback: DemoAPICallback(expectation: XCTestExpectation()), apiClient: apiClient(),
+                                       records: records, options: ICOptions(tokens: true), contextOptions: ContextOptions())
+
+        for result in [try collect.getCollectResponseBody(data: data), try insert.getCollectResponseBody(data: data)] {
+            let out = result["records"] as! [[String: Any]]
+            XCTAssertEqual(out.count, 3)
+            XCTAssertEqual(out.map { $0["fields"] as? [String: String] },
+                           [["skyflow_id": "sid-missing"], ["skyflow_id": "sid-null"], ["skyflow_id": "sid-empty"]])
+            XCTAssertEqual(out.map { $0["table"] as? String }, ["cards", "cards", "people"])
+        }
+    }
+
     // MARK: - Error status mapping
 
     // Body the vault returns for a POST with tokenization when the role lacks tokenization permission.

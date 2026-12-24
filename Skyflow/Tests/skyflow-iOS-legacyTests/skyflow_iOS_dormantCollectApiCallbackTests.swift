@@ -266,7 +266,7 @@ final class skyflow_iOS_dormantInsertApiCallbackTests: XCTestCase {
         }
     }
 
-    func testGetCollectResponseBodyWithTokensOmitsFieldsWhenTokensOrRecordMissing() throws {
+    func testGetCollectResponseBodyWithTokensKeepsSkyflowIdWhenTokensMissingAndOmitsFieldsWhenRecordMissing() throws {
         let tokensCallback = InsertAPICallback(
             callback: DemoAPICallback(expectation: XCTestExpectation()),
             apiClient: APIClient(vaultID: "vault", vaultURL: "https://example.org/", tokenProvider: DemoTokenProvider()),
@@ -283,7 +283,7 @@ final class skyflow_iOS_dormantInsertApiCallbackTests: XCTestCase {
         let records = result["records"] as! [[String: Any]]
         XCTAssertEqual(records.count, 2)
         XCTAssertEqual(records[0]["table"] as? String, "table1")
-        XCTAssertNil(records[0]["fields"])
+        XCTAssertEqual(records[0]["fields"] as? [String: String], ["skyflow_id": "SID1"])
         XCTAssertNil(records[0]["skyflow_id"])
         XCTAssertEqual(records[1]["table"] as? String, "table2")
         XCTAssertNil(records[1]["fields"])

@@ -292,9 +292,11 @@ internal class CollectAPICallback: Callback {
             if self.options.tokens {
                 // Tokens come back on the POST op itself ("tokenization": true) under "tokens";
                 // they are surfaced to the callback as "fields" to keep the customer-facing shape.
-                if let tokensDict = record?["tokens"] as? [String: Any] {
-                    tempEntry["fields"] = self.buildFieldsDict(dict: tokensDict)
-                    tempEntry[keyPath: "fields.skyflow_id"] = record?["skyflow_id"]
+                // A saved record without "tokens" still reports its skyflow_id.
+                if let record = record {
+                    var fields = self.buildFieldsDict(dict: record["tokens"] as? [String: Any] ?? [:])
+                    fields["skyflow_id"] = record["skyflow_id"]
+                    tempEntry["fields"] = fields
                 }
             } else {
                 tempEntry["skyflow_id"] = record?["skyflow_id"]
