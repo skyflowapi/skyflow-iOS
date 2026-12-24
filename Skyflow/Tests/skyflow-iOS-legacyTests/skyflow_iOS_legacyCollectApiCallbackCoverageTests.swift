@@ -195,16 +195,34 @@ final class skyflow_iOS_legacyCollectApiCallbackCoverageTests: XCTestCase {
                                        tokens: true,
                                        clientCallback: DemoAPICallback(expectation: XCTestExpectation()))
         let body: [String: Any] = ["responses": [
-            ["records": [["skyflow_id": "sid-1"]]],
-            ["fields": ["card": "tok-1"]]
+            ["records": [["skyflow_id": "sid-1", "tokens": ["card": "tok-1", "address": ["zip": "tok-zip"]]]]]
         ]]
         let data = try JSONSerialization.data(withJSONObject: body)
 
         let result = try apiCallback.getCollectResponseBody(data: data)
 
-        let record = (result["records"] as! [[String: Any]])[0]
+        let records = result["records"] as! [[String: Any]]
+        XCTAssertEqual(records.count, 1)
+        let record = records[0]
+        XCTAssertEqual(record["table"] as? String, "persons")
+        XCTAssertNil(record["skyflow_id"])
         let fields = record["fields"] as! [String: Any]
         XCTAssertEqual(fields["card"] as? String, "tok-1")
         XCTAssertEqual(fields["skyflow_id"] as? String, "sid-1")
+        XCTAssertEqual((fields["address"] as? [String: Any])?["zip"] as? String, "tok-zip")
+        XCTAssertEqual(fields.count, 3)
+    }
+
+    func testGetCollectResponseBodyWithTokensButShortResponseOmitsFields() throws {
+        let apiCallback = makeCallback(records: insertRecords, vaultURL: "https://example.org/",
+                                       tokens: true,
+                                       clientCallback: DemoAPICallback(expectation: XCTestExpectation()))
+        let data = try JSONSerialization.data(withJSONObject: ["responses": [] as [Any]])
+
+        let result = try apiCallback.getCollectResponseBody(data: data)
+
+        let record = (result["records"] as! [[String: Any]])[0]
+        XCTAssertEqual(record["table"] as? String, "persons")
+        XCTAssertNil(record["fields"])
     }
 }
