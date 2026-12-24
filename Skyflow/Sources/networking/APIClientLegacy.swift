@@ -31,8 +31,7 @@ extension APIClient {
 
     internal func constructBatchRequestBody(records: [String: Any], options: ICOptions) -> [String: Any] {
         var postPayload: [Any] = []
-        var insertTokenPayload: [Any] = []
-        for (index, record) in (records["records"] as! [[String: Any]]).enumerated() {
+        for record in (records["records"] as! [[String: Any]]) {
             var temp: [String: Any] = [:]
             temp["fields"] = record["fields"]
             temp["tableName"] = record["table"]
@@ -40,12 +39,7 @@ extension APIClient {
             temp["quorum"] = true
 
             if options.tokens {
-                var temp2: [String: Any] = [:]
-                temp2["method"] = "GET"
-                temp2["tableName"] = record["table"]
-                temp2["ID"] = "$responses." + String(index) + ".records.0.skyflow_id"
-                temp2["tokenization"] = true
-                insertTokenPayload.append(temp2)
+                temp["tokenization"] = true
             }
             if options.upsert != nil {
                 let columnName = getUniqueColumn(tableName : temp["tableName"] as! String, upsert: options.upsert!);
@@ -55,7 +49,7 @@ extension APIClient {
             }
             postPayload.append(temp)
         }
-        return ["records": postPayload + insertTokenPayload]
+        return ["records": postPayload]
     }
 
     internal func getUniqueColumn(tableName: String, upsert: [[String: Any]]) -> String{

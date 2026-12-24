@@ -262,17 +262,17 @@ internal class CollectAPICallback: Callback {
                 
     }
     
-    // Reads the skyflow_id out of the batch response entry at responseIndex, guarding every
-    // step of the shape (top-level dict, "records" array, first element, "skyflow_id" key) and
-    // the array bounds - a malformed or short response yields nil instead of crashing.
-    private func skyflowId(in receivedResponseArray: [Any], atResponseIndex responseIndex: Int) -> Any? {
+    // Reads the first record out of the batch response entry at responseIndex, guarding every
+    // step of the shape (top-level dict, "records" array, first element) and the array bounds -
+    // a malformed or short response yields nil instead of crashing.
+    private func firstRecord(in receivedResponseArray: [Any], atResponseIndex responseIndex: Int) -> [String: Any]? {
         guard responseIndex >= 0, responseIndex < receivedResponseArray.count,
               let recordsWrapper = receivedResponseArray[responseIndex] as? [String: Any],
               let recordsArray = recordsWrapper["records"] as? [Any],
               let firstRecord = recordsArray.first as? [String: Any] else {
             return nil
         }
-        return firstRecord["skyflow_id"]
+        return firstRecord
     }
 
     func getCollectResponseBody(data: Data) throws -> [String: Any]{
@@ -285,21 +285,19 @@ internal class CollectAPICallback: Callback {
         }
         var responseEntries: [Any] = []
 
-        let length = inputRecords.count
         for (index, _) in inputRecords.enumerated() {
             var tempEntry: [String: Any] = [:]
             tempEntry["table"] = (inputRecords[index] as? [String: Any])?["table"]
+            let record = firstRecord(in: receivedResponseArray, atResponseIndex: index)
             if self.options.tokens {
-                let responseIndex = length + index
-                if responseIndex < receivedResponseArray.count,
-                   let fieldsDict = (receivedResponseArray[responseIndex] as? [String: Any])?["fields"] {
-                    let fieldsData = try JSONSerialization.data(withJSONObject: fieldsDict)
-                    let fieldsObj = try JSONSerialization.jsonObject(with: fieldsData, options: .allowFragments)
-                    tempEntry["fields"] = self.buildFieldsDict(dict: fieldsObj as? [String: Any] ?? [:])
-                    tempEntry[keyPath: "fields.skyflow_id"] = skyflowId(in: receivedResponseArray, atResponseIndex: index)
+                // Tokens come back on the POST op itself ("tokenization": true) under "tokens";
+                // they are surfaced to the callback as "fields" to keep the customer-facing shape.
+                if let tokensDict = record?["tokens"] as? [String: Any] {
+                    tempEntry["fields"] = self.buildFieldsDict(dict: tokensDict)
+                    tempEntry[keyPath: "fields.skyflow_id"] = record?["skyflow_id"]
                 }
             } else {
-                tempEntry["skyflow_id"] = skyflowId(in: receivedResponseArray, atResponseIndex: index)
+                tempEntry["skyflow_id"] = record?["skyflow_id"]
             }
             responseEntries.append(tempEntry)
         }

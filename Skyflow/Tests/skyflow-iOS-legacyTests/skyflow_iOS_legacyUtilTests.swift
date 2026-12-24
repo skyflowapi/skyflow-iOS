@@ -39,20 +39,39 @@ final class skyflow_iOS_legacyUtilTests: XCTestCase {
         XCTAssertEqual(postPayload[0]["quorum"] as? Bool, true)
     }
 
-    func testConstructBatchRequestBodyWithTokensAddsGetStep() {
+    func testConstructBatchRequestBodyWithTokensSetsTokenizationOnPost() {
         let apiClient = APIClient(vaultID: "vault", vaultURL: "https://example.org/", tokenProvider: DemoTokenProvider())
-        let records: [String: Any] = ["records": [["table": "table1", "fields": ["email": "a@b.com"]]]]
+        let records: [String: Any] = ["records": [
+            ["table": "table1", "fields": ["email": "a@b.com"]],
+            ["table": "table2", "fields": ["ssn": "123"]]
+        ]]
         let options = ICOptions(tokens: true)
 
         let result = apiClient.constructBatchRequestBody(records: records, options: options)
         let postPayload = result["records"] as! [[String: Any]]
 
-        // One POST insert entry, plus one GET tokenization entry appended after it.
         XCTAssertEqual(postPayload.count, 2)
+        for (index, table) in ["table1", "table2"].enumerated() {
+            XCTAssertEqual(postPayload[index]["method"] as? String, "POST")
+            XCTAssertEqual(postPayload[index]["tableName"] as? String, table)
+            XCTAssertEqual(postPayload[index]["tokenization"] as? Bool, true)
+            XCTAssertNil(postPayload[index]["ID"])
+        }
+    }
+
+    func testConstructBatchRequestBodyWithTokensAndUpsert() {
+        let apiClient = APIClient(vaultID: "vault", vaultURL: "https://example.org/", tokenProvider: DemoTokenProvider())
+        let records: [String: Any] = ["records": [["table": "table1", "fields": ["email": "a@b.com"]]]]
+        let upsert: [[String: Any]] = [["table": "table1", "column": "email"]]
+        let options = ICOptions(tokens: true, upsert: upsert)
+
+        let result = apiClient.constructBatchRequestBody(records: records, options: options)
+        let postPayload = result["records"] as! [[String: Any]]
+
+        XCTAssertEqual(postPayload.count, 1)
         XCTAssertEqual(postPayload[0]["method"] as? String, "POST")
-        XCTAssertEqual(postPayload[1]["method"] as? String, "GET")
-        XCTAssertEqual(postPayload[1]["tokenization"] as? Bool, true)
-        XCTAssertEqual(postPayload[1]["ID"] as? String, "$responses.0.records.0.skyflow_id")
+        XCTAssertEqual(postPayload[0]["upsert"] as? String, "email")
+        XCTAssertEqual(postPayload[0]["tokenization"] as? Bool, true)
     }
 
     func testConstructBatchRequestBodyNoUpsertNoTokens() {
@@ -65,6 +84,7 @@ final class skyflow_iOS_legacyUtilTests: XCTestCase {
 
         XCTAssertEqual(postPayload.count, 1)
         XCTAssertNil(postPayload[0]["upsert"])
+        XCTAssertNil(postPayload[0]["tokenization"])
     }
 
     // v1 upsert validation (untyped upsert dicts), now in RequestValidators like the

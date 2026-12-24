@@ -237,6 +237,58 @@ final class skyflow_iOS_dormantInsertApiCallbackTests: XCTestCase {
         }
     }
 
+    func testGetCollectResponseBodyWithTokensMapsEachRecordByIndex() {
+        let tokensCallback = InsertAPICallback(
+            callback: DemoAPICallback(expectation: XCTestExpectation()),
+            apiClient: APIClient(vaultID: "vault", vaultURL: "https://example.org/", tokenProvider: DemoTokenProvider()),
+            records: ["records": [["table": "table1", "fields": ["name": "a"]], ["table": "table2", "fields": ["ssn": "b"]]]],
+            options: ICOptions(tokens: true),
+            contextOptions: ContextOptions()
+        )
+        let responseDict: [String: Any] = [
+            "vaultID": "vault",
+            "responses": [
+                ["records": [["skyflow_id": "SID1", "tokens": ["name": "TOK1"]]]],
+                ["records": [["skyflow_id": "SID2", "tokens": ["ssn": "TOK2"]]]]
+            ]
+        ]
+        do {
+            let data = try JSONSerialization.data(withJSONObject: responseDict, options: .fragmentsAllowed)
+            let result = try tokensCallback.getCollectResponseBody(data: data)
+            let records = result["records"] as! [[String: Any]]
+            XCTAssertEqual(records.count, 2)
+            XCTAssertEqual(records[0]["table"] as? String, "table1")
+            XCTAssertEqual(records[0]["fields"] as? [String: String], ["name": "TOK1", "skyflow_id": "SID1"])
+            XCTAssertEqual(records[1]["table"] as? String, "table2")
+            XCTAssertEqual(records[1]["fields"] as? [String: String], ["ssn": "TOK2", "skyflow_id": "SID2"])
+        } catch {
+            XCTFail(error.localizedDescription)
+        }
+    }
+
+    func testGetCollectResponseBodyWithTokensOmitsFieldsWhenTokensOrRecordMissing() throws {
+        let tokensCallback = InsertAPICallback(
+            callback: DemoAPICallback(expectation: XCTestExpectation()),
+            apiClient: APIClient(vaultID: "vault", vaultURL: "https://example.org/", tokenProvider: DemoTokenProvider()),
+            records: ["records": [["table": "table1", "fields": ["name": "a"]], ["table": "table2", "fields": ["ssn": "b"]]]],
+            options: ICOptions(tokens: true),
+            contextOptions: ContextOptions()
+        )
+        // First entry has no "tokens"; the second record has no response entry at all.
+        let responseDict: [String: Any] = ["responses": [["records": [["skyflow_id": "SID1"]]]]]
+        let data = try JSONSerialization.data(withJSONObject: responseDict)
+
+        let result = try tokensCallback.getCollectResponseBody(data: data)
+
+        let records = result["records"] as! [[String: Any]]
+        XCTAssertEqual(records.count, 2)
+        XCTAssertEqual(records[0]["table"] as? String, "table1")
+        XCTAssertNil(records[0]["fields"])
+        XCTAssertNil(records[0]["skyflow_id"])
+        XCTAssertEqual(records[1]["table"] as? String, "table2")
+        XCTAssertNil(records[1]["fields"])
+    }
+
     func testOnFailure() {
         let expectation = XCTestExpectation()
         let callback = DemoAPICallback(expectation: expectation)
