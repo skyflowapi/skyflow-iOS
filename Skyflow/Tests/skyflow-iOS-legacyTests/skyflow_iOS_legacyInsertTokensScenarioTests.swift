@@ -126,17 +126,32 @@ final class skyflow_iOS_legacyInsertTokensScenarioTests: XCTestCase {
 
     // MARK: - Error status mapping
 
+    // Body the vault returns for a POST with tokenization when the role lacks tokenization permission.
+    private let insufficientPermissionsBody = Data("""
+        {
+          "error": {
+            "grpc_code": 7,
+            "http_code": 403,
+            "message": "Insert failed. Insufficient permissions. Verify your account permissions.",
+            "http_status": "Forbidden",
+            "details": []
+          }
+        }
+        """.utf8)
+    private let insufficientPermissionsMessage =
+        "Insert failed. Insufficient permissions. Verify your account permissions. - request-id: RID"
+
     func testCollectProcessResponseMaps403WithMessageAndRequestId() throws {
         let callback = CollectAPICallback(callback: DemoAPICallback(expectation: XCTestExpectation()), apiClient: apiClient(),
                                           records: ["records": [["table": "cards", "fields": ["name": "john"]]]],
                                           options: ICOptions(tokens: true), contextOptions: ContextOptions())
-        let data = try JSONSerialization.data(withJSONObject: ["error": ["message": "Insufficient permissions"]])
 
-        let result = try callback.processResponse(data: data, response: httpResponse(status: 403, headers: ["x-request-id": "RID"]), error: nil)
+        let result = try callback.processResponse(data: insufficientPermissionsBody,
+                                                  response: httpResponse(status: 403, headers: ["x-request-id": "RID"]), error: nil)
 
         let error = result["error"] as? [String: Any]
         XCTAssertEqual(error?["code"] as? Int, 403)
-        XCTAssertEqual(error?["message"] as? String, "Insufficient permissions - request-id: RID")
+        XCTAssertEqual(error?["message"] as? String, insufficientPermissionsMessage)
     }
 
     func testCollectProcessResponseMaps400DuplicateWithMessage() throws {
@@ -156,12 +171,15 @@ final class skyflow_iOS_legacyInsertTokensScenarioTests: XCTestCase {
         let callback = InsertAPICallback(callback: DemoAPICallback(expectation: XCTestExpectation()), apiClient: apiClient(),
                                          records: ["records": [["table": "cards", "fields": ["name": "john"]]]],
                                          options: ICOptions(tokens: true), contextOptions: ContextOptions())
-        for (status, message) in [(403, "Insufficient permissions"), (400, "Duplicate value for unique column")] {
-            let data = try JSONSerialization.data(withJSONObject: ["error": ["message": message]])
-
-            XCTAssertThrowsError(try callback.processResponse(data: data, response: httpResponse(status: status, headers: ["x-request-id": "RID"]), error: nil)) { error in
+        let duplicateBody = try JSONSerialization.data(withJSONObject: ["error": ["message": "Duplicate value for unique column"]])
+        let cases: [(status: Int, body: Data, message: String)] = [
+            (403, insufficientPermissionsBody, insufficientPermissionsMessage),
+            (400, duplicateBody, "Duplicate value for unique column - request-id: RID")
+        ]
+        for (status, body, message) in cases {
+            XCTAssertThrowsError(try callback.processResponse(data: body, response: httpResponse(status: status, headers: ["x-request-id": "RID"]), error: nil)) { error in
                 XCTAssertEqual((error as NSError).code, status)
-                XCTAssertEqual(error.localizedDescription, "\(message) - request-id: RID")
+                XCTAssertEqual(error.localizedDescription, message)
             }
         }
     }
