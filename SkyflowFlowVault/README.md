@@ -359,6 +359,8 @@ Finally, the `type` parameter takes a SkyflowFlowVault.ElementType. Each type ap
  
 The `INPUT_FIELD` type is a custom UI element without any built-in validations. See the section on [validations](#validations) for more information on validations.
  
+Collect Elements turn off autocorrection and spell checking, and on iOS 17 and later, inline predictions. The keyboard doesn't learn or suggest the values users type. Collect Elements also don't request AutoFill, so users enter names and card details themselves. These settings apply to every element type, including Composable Elements, and can't be changed.
+ 
 Along with `CollectElementInput`, you can define other options in the `CollectElementOptions` object which is described below.
  
 ```swift
