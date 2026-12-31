@@ -367,6 +367,16 @@ public class TextField: SkyflowElement, Element, BaseElement {
         self.cardIconAlignment = collectInput.iconStyles.base?.cardIconAlignment ?? .left
         self.textField.placeholder = collectInput.placeholder
         
+        // Collected values are sensitive: keep them out of the keyboard's learned
+        // words, suggestions and inline predictions.
+        textField.autocorrectionType = .no
+        textField.spellCheckingType = .no
+        if #available(iOS 17.0, *) {
+            textField.inlinePredictionType = .no
+        }
+        // An empty content type, unlike nil, stops iOS from guessing one and offering AutoFill.
+        textField.textContentType = UITextContentType(rawValue: "")
+
         updateInputStyle()
         if let instance = fieldType.instance {
             validationRules = instance.validation
@@ -484,6 +494,7 @@ public class TextField: SkyflowElement, Element, BaseElement {
     }
     @objc
     public override func copy(_ sender: Any?) {
+        guard options?.enableCopy == true else { return }
         let pasteboard = UIPasteboard.general
         pasteboard.string = actualValue
         let image = UIImage(named: "Success-Icon", in: Bundle.module, compatibleWith: nil)
@@ -495,6 +506,12 @@ public class TextField: SkyflowElement, Element, BaseElement {
             self?.copyIconImageView?.image = copyImage
         }
             
+    }
+    public override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        if action == #selector(copy(_:)) {
+            return options?.enableCopy == true
+        }
+        return super.canPerformAction(action, withSender: sender)
     }
     internal func updateImage(name: String, cardNumber: String){
         var name = name

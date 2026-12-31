@@ -184,8 +184,8 @@ internal class CollectAPICallback: Callback {
                 var description = "Update call failed with the following status code" + String(httpResponse.statusCode)
                 if let safeData = data {
                     do {
-                        let desc = try JSONSerialization.jsonObject(with: safeData, options: .allowFragments) as! [String: Any]
-                        let error = desc["error"] as? [String: Any]
+                        let desc = try JSONSerialization.jsonObject(with: safeData, options: .allowFragments) as? [String: Any]
+                        let error = desc?["error"] as? [String: Any]
                         if let error = error, let message = error["message"] as? String {
                             description = message
                         }
@@ -202,7 +202,9 @@ internal class CollectAPICallback: Callback {
         guard let safeData = data else {
             return ["records": []]
         }
-        let jsonData = try JSONSerialization.jsonObject(with: safeData, options: .allowFragments) as! [String: Any]
+        guard let jsonData = try JSONSerialization.jsonObject(with: safeData, options: .allowFragments) as? [String: Any] else {
+            throw NSError(domain: "", code: -1, userInfo: [NSLocalizedDescriptionKey: "Malformed update response"])
+        }
         var record: [String: Any] = [:]
         var id =  ""
         if let skyflowId = jsonData["skyflow_id"] as? String{
@@ -238,8 +240,8 @@ internal class CollectAPICallback: Callback {
                 var description = "Insert call failed with the following status code " + String(httpResponse.statusCode)
                 if let safeData = data {
                     do {
-                        let errorResponse = try JSONSerialization.jsonObject(with: safeData, options: .allowFragments) as! [String: Any]
-                        if let errorDetails = errorResponse["error"] as? [String: Any],
+                        let errorResponse = try JSONSerialization.jsonObject(with: safeData, options: .allowFragments) as? [String: Any]
+                        if let errorDetails = errorResponse?["error"] as? [String: Any],
                            let message = errorDetails["message"] as? String {
                             description = message
                         }

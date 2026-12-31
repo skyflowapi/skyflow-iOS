@@ -134,7 +134,7 @@ class GetAPICallback: Callback {
     }
 
     func constructApiError(record: GetRecord, _ safeData: Data, _ httpResponse: HTTPURLResponse) throws -> [String: Any] {
-        let desc = try JSONSerialization.jsonObject(with: safeData, options: .allowFragments) as! [String: Any]
+        let desc = try JSONSerialization.jsonObject(with: safeData, options: .allowFragments) as? [String: Any]
         var description = "get call failed with the following status code" + String(httpResponse.statusCode)
 
         var errorEntryDict: [String: Any] = [:]
@@ -149,12 +149,16 @@ class GetAPICallback: Callback {
             ]
         }
         
-        if let error = desc["error"] as? [String: Any], let message = error["message"] as? String {
+        if let error = desc?["error"] as? [String: Any], let message = error["message"] as? String {
             description = message
             
             if let requestId = httpResponse.allHeaderFields["x-request-id"] {
                 description += " - request-id: \(requestId)"
             }
+            let errorDict: NSError = ErrorCodes.APIError(code: httpResponse.statusCode, message: description).getErrorObject(contextOptions: self.contextOptions)
+            errorEntryDict["error"] = errorDict
+        } else if desc == nil {
+            // Body is valid JSON but not an object, so there is no server message to report.
             let errorDict: NSError = ErrorCodes.APIError(code: httpResponse.statusCode, message: description).getErrorObject(contextOptions: self.contextOptions)
             errorEntryDict["error"] = errorDict
         }
@@ -167,7 +171,9 @@ class GetAPICallback: Callback {
         let originalString = String(decoding: safeData, as: UTF8.self)
         let replacedString = originalString.replacingOccurrences(of: "\"skyflow_id\":", with: "\"id\":")
         let changedData = Data(replacedString.utf8)
-        let jsonData = try JSONSerialization.jsonObject(with: changedData, options: .allowFragments) as! [String: Any]
+        guard let jsonData = try JSONSerialization.jsonObject(with: changedData, options: .allowFragments) as? [String: Any] else {
+            throw NSError(domain: "", code: -1, userInfo: [NSLocalizedDescriptionKey: "Malformed get response"])
+        }
         if let jsonDataArray = jsonData["records"] as? [[String: Any]] {
             for entry in jsonDataArray {
                 var entryDict = self.buildFieldsDict(dict: entry)

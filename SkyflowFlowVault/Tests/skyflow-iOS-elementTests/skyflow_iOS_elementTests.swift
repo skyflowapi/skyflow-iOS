@@ -588,4 +588,34 @@ class skyflow_iOS_elementTests: XCTestCase {
             XCTAssertEqual(textField.cardIconContainerView.frame, CGRect(x: 0, y: 0, width: 79, height: 40))
         }
     }
+
+    func testKeyboardLearningDisabledForAllElementTypes() {
+        for type in ElementType.allCases {
+            let input = CollectElementInput(tableName: "persons", column: "column", placeholder: "", type: type)
+            let field = TextField(input: input.data, options: CollectElementOptions().data, contextOptions: ContextOptions(), elements: [])
+            XCTAssertEqual(field.textField.autocorrectionType, .no, type.name)
+            XCTAssertEqual(field.textField.spellCheckingType, .no, type.name)
+            XCTAssertEqual(field.textField.textContentType?.rawValue, "", type.name)
+            if #available(iOS 17.0, *) {
+                XCTAssertEqual(field.textField.inlinePredictionType, .no, type.name)
+            }
+        }
+    }
+
+    func testCopyHonoursEnableCopy() {
+        let copyAction = #selector(UIResponderStandardEditActions.copy(_:))
+
+        // The copy icon only changes once a copy has gone through, so it stands in for
+        // the pasteboard, which is not reliably readable from a test process.
+        let copyIcon = UIImage()
+        for enableCopy in [false, true] {
+            let field = TextField(input: collectInput.data, options: CollectElementOptions(enableCopy: enableCopy).data, contextOptions: ContextOptions(), elements: [])
+            field.actualValue = "4111111111111111"
+            field.copyIconImageView = UIImageView(image: copyIcon)
+            field.copy(nil)
+
+            XCTAssertEqual(field.copyIconImageView?.image !== copyIcon, enableCopy)
+            XCTAssertEqual(field.canPerformAction(copyAction, withSender: nil), enableCopy)
+        }
+    }
 }

@@ -81,16 +81,16 @@ internal class InsertAPICallback: Callback {
                 var errorObject: Error = ErrorCodes.APIError(code: httpResponse.statusCode, message: description).getErrorObject(contextOptions: self.contextOptions)
 
                 if let safeData = data {
-                    do {
-                        let desc = try JSONSerialization.jsonObject(with: safeData, options: .allowFragments) as! [String: Any]
-                        let error = desc["error"] as! [String: Any]
-                        description = error["message"] as! String
+                    if let desc = try? JSONSerialization.jsonObject(with: safeData, options: .allowFragments) as? [String: Any],
+                       let error = desc["error"] as? [String: Any],
+                       let message = error["message"] as? String {
+                        description = message
                         if let requestId = httpResponse.allHeaderFields["x-request-id"] {
                             description += " - request-id: \(requestId)"
                         }
                         errorObject = ErrorCodes.APIError(code: httpResponse.statusCode, message: description).getErrorObject(contextOptions: self.contextOptions)
-                    } catch {
-                        errorObject = ErrorCodes.APIError(code: httpResponse.statusCode, message: String(data: safeData, encoding: .utf8)!).getErrorObject(contextOptions: self.contextOptions)
+                    } else {
+                        errorObject = ErrorCodes.APIError(code: httpResponse.statusCode, message: String(decoding: safeData, as: UTF8.self)).getErrorObject(contextOptions: self.contextOptions)
                     }
                 }
                 throw errorObject

@@ -19,14 +19,17 @@ internal class RevealValueCallback: Callback {
         var tokens: [String: String] = [:]
 
 
-        let responseJson = responseBody as! [String: Any]
+        guard let responseJson = responseBody as? [String: Any] else {
+            let error = NSError(domain: "", code: -1, userInfo: [NSLocalizedDescriptionKey: "Malformed reveal response"])
+            self.onFailure(ConversionHelpers.wrapRevealFailure(errorObject: error))
+            return
+        }
         var response: [String: Any] = [:]
         var tempSuccessResponses: [[String: String]] = []
 
         if let records = responseJson["records"] as? [Any] {
             for record in records {
-                let dict = record as! [String: Any]
-                let token = dict["token"] as! String
+                guard let dict = record as? [String: Any], let token = dict["token"] as? String else { continue }
                 let value = dict["value"] as? String
                 tokens[token] = value ?? token
                 
@@ -85,8 +88,7 @@ internal class RevealValueCallback: Callback {
 
             if let records = responseJson["records"] as? [Any] {
                 for record in records {
-                    let dict = record as! [String: Any]
-                    let token = dict["token"] as! String
+                    guard let dict = record as? [String: Any], let token = dict["token"] as? String else { continue }
                     let value = dict["value"] as? String
                     tokens[token] = value ?? token
                     
