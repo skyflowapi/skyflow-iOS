@@ -104,6 +104,29 @@ class RevealSkyflowLabelViewTests: XCTestCase {
         XCTAssertTrue(label.label.copyAfterReveal == false)
         }
 
+    func testLongPressCopyUnavailableWhenCopyDisabled() {
+        for options in [RevealElementOptions(), RevealElementOptions(enableCopy: false), RevealElementOptions(enableCopy: nil)] {
+            let label = Label(input: RevealElementInput(token: "token", label: "label").data, options: options.data)
+            label.updateVal(value: "secret")
+            let inner = label.skyflowLabelView.label
+
+            XCTAssertFalse(inner.isCopyingEnabled)
+            XCTAssertNil(inner.longPressGestureRecognizer)
+            XCTAssertFalse(inner.canBecomeFirstResponder)
+            XCTAssertFalse(inner.canPerformAction(#selector(UIResponderStandardEditActions.copy(_:)), withSender: nil))
+        }
+    }
+
+    func testLongPressCopyAvailableWhenCopyEnabled() {
+        let label = Label(input: RevealElementInput(token: "token", label: "label").data, options: RevealElementOptions(enableCopy: true).data)
+        label.updateVal(value: "secret")
+        let inner = label.skyflowLabelView.label
+
+        XCTAssertNotNil(inner.longPressGestureRecognizer)
+        XCTAssertNotNil(inner.copyIconImageView)
+        XCTAssertTrue(inner.canPerformAction(#selector(UIResponderStandardEditActions.copy(_:)), withSender: nil))
+    }
+
 //    func testCopyIconTapped() {
 //        let label = SkyflowLabelView( input: RevealElementInput(token: "token", label: "label").data, options: RevealElementOptions(enableCopy: true).data)
 //        label.label.text = "Hello, World!"

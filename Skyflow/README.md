@@ -2107,7 +2107,7 @@ Skyflow.RevealElementOptions(
 ```
 - `format`: A string value that indicates how the  element should display the value, including placeholder characters that map to keys `translation` If `translation` isn't specified, the `format` value is considered a string literal.
 - `translation`: A dictionary of key/value pairs, where the key is a character that appears in `format` and the value is a regex pattern of acceptable inputs for that character. Each key can only appear once. Defaults to `[ "X": "[0-9]"]`.
-- `enableCopy`: Indicates whether to enable the copy icon in reveal elements to copy text to clipboard.
+- `enableCopy`: Indicates whether to enable the copy icon in reveal elements to copy text to clipboard. When `false` (the default), long-press copy is also disabled on the element.
 
 Reveal Element Options examples:
 

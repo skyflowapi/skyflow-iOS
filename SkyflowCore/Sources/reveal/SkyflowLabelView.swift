@@ -123,8 +123,9 @@ public class SkyflowLabelView: UIView {
     }
 
     internal func buildLabel() {
-        self.label.isCopyingEnabled = true
-        self.label.shouldUseLongPressGestureRecognizer = true
+        let enableCopy = self.options.enableCopy ?? false
+        self.label.isCopyingEnabled = enableCopy
+        self.label.shouldUseLongPressGestureRecognizer = enableCopy
         self.label.secureText = self.revealInput.altText.isEmpty ? self.revealInput.token : self.revealInput.altText
         self.translatesAutoresizingMaskIntoConstraints = false
         self.label.translatesAutoresizingMaskIntoConstraints = false
